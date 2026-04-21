@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电影海报墙</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red: #e50914;
+      --red-glow: rgba(229, 9, 20, 0.4);
+      --gold: #f5c518;
+      --bg: #080808;
+      --bg2: #111111;
+      --bg3: #1c1c1e;
+      --text: #f0f0f0;
+      --text-muted: #777;
+      --border: rgba(255,255,255,0.07);
+      --card-radius: 14px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans SC', 'Segoe UI', 'PingFang SC', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 10%, rgba(229,9,20,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 30% at 80% 80%, rgba(100,50,200,0.06) 0%, transparent 60%);
+      pointer-events: none; z-index: 0;
+    }
+
+    header { position: relative; z-index: 1; padding: 60px 40px 0; text-align: center; }
+    .header-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(229,9,20,0.12); border: 1px solid rgba(229,9,20,0.3);
+      border-radius: 20px; padding: 4px 14px;
+      font-size: 0.72rem; font-weight: 700; color: var(--red);
+      letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 20px;
+    }
+    .header-eyebrow::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: blink 1.6s ease-in-out infinite; }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+    header h1 { font-size: clamp(2rem, 5.5vw, 3.8rem); font-weight: 900; letter-spacing: -0.01em; line-height: 1; background: linear-gradient(135deg, #fff 35%, #999); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    header h1 em { font-style: normal; background: linear-gradient(135deg, var(--red), #ff6b35); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .header-sub { margin-top: 14px; font-size: 0.88rem; color: var(--text-muted); letter-spacing: 0.06em; }
+    .divider { display: flex; align-items: center; gap: 16px; max-width: 300px; margin: 28px auto 0; }
+    .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); }
+    .divider span { font-size: 0.72rem; color: #444; letter-spacing: 0.1em; }
+
+    .stats-bar { position: relative; z-index: 1; display: flex; justify-content: center; gap: 40px; padding: 24px 40px; flex-wrap: wrap; }
+    .stat-item { text-align: center; }
+    .stat-num { font-size: 1.6rem; font-weight: 900; color: var(--red); line-height: 1; }
+    .stat-label { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.06em; }
+
+    .poster-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px; padding: 8px 48px 80px; max-width: 1440px; margin: 0 auto; }
+    @media (max-width: 600px) { .poster-grid { grid-template-columns: repeat(2, 1fr); padding: 8px 16px 60px; gap: 12px; } header { padding: 40px 20px 0; } .stats-bar { gap: 24px; padding: 20px 20px; } }
+
+    .poster-card { position: relative; border-radius: var(--card-radius); overflow: hidden; background: var(--bg3); border: 1px solid var(--border); box-shadow: 0 4px 24px rgba(0,0,0,0.5); cursor: pointer; animation: fadeUp 0.5s ease both; transition: transform 0.38s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.38s ease, border-color 0.38s ease; }
+    .poster-card:hover { transform: translateY(-10px) scale(1.02); box-shadow: 0 20px 60px var(--red-glow), 0 8px 32px rgba(0,0,0,0.8); border-color: rgba(229,9,20,0.25); }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .poster-img-wrap { position: relative; width: 100%; aspect-ratio: 2/3; overflow: hidden; background: var(--bg2); }
+    .poster-img-wrap::before { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, #1a1a1a 30%, #242424 50%, #1a1a1a 70%); background-size: 200% 100%; animation: shimmer 1.6s infinite; z-index: 0; }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+    .poster-img-wrap img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity 0.4s ease, transform 0.55s ease, filter 0.3s ease; filter: brightness(0.88) saturate(1.1); }
+    .poster-img-wrap img.loaded { opacity: 1; }
+    .poster-card:hover .poster-img-wrap img { transform: scale(1.07); filter: brightness(0.75) saturate(1.2); }
+
+    .badge { position: absolute; top: 10px; left: 10px; z-index: 3; background: var(--red); color: #fff; font-size: 0.68rem; font-weight: 700; padding: 3px 9px; border-radius: 5px; letter-spacing: 0.06em; box-shadow: 0 2px 8px rgba(229,9,20,0.5); }
+    .rating-badge { position: absolute; top: 10px; right: 10px; z-index: 3; background: rgba(0,0,0,0.75); backdrop-filter: blur(8px); border: 1px solid rgba(245,197,24,0.4); color: var(--gold); font-size: 0.75rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; display: flex; align-items: center; gap: 4px; }
+    .rating-badge::before { content: '★'; font-size: 0.7rem; }
+
+    .poster-overlay { position: absolute; inset: 0; z-index: 2; background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.3) 40%, transparent 70%); opacity: 0; transition: opacity 0.35s ease; display: flex; flex-direction: column; justify-content: flex-end; padding: 18px; }
+    .poster-card:hover .poster-overlay { opacity: 1; }
+    .play-btn { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) scale(0.75); width: 50px; height: 50px; border-radius: 50%; background: rgba(229,9,20,0.9); border: 2px solid rgba(255,255,255,0.3); display: flex; align-items: center; justify-content: center; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); box-shadow: 0 4px 20px rgba(229,9,20,0.6); }
+    .poster-card:hover .play-btn { transform: translate(-50%,-50%) scale(1); }
+    .play-btn svg { width: 18px; height: 18px; fill: #fff; margin-left: 3px; }
+    .overlay-title-en { font-size: 0.78rem; color: rgba(255,255,255,0.7); font-weight: 600; }
+
+    .poster-info { padding: 12px 14px 14px; background: var(--bg3); position: relative; }
+    .poster-info::before { content: ''; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--border); }
+    .poster-title { font-size: 0.9rem; font-weight: 700; color: #f0f0f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0.02em; }
+    .poster-meta { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+    .poster-year { font-size: 0.72rem; color: var(--text-muted); font-weight: 500; background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 4px; }
+    .poster-stars { display: flex; gap: 2px; margin-left: 2px; }
+    .star { font-size: 0.65rem; line-height: 1; }
+    .star.filled { color: var(--gold); }
+    .star.empty { color: #2a2a2a; }
+
+    footer { position: relative; z-index: 1; text-align: center; padding: 24px; color: #333; font-size: 0.76rem; border-top: 1px solid #1a1a1a; }
+    footer a { color: #555; text-decoration: none; }
+    footer a:hover { color: var(--red); }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-eyebrow">精选佳作</div>
+    <h1>🎬 <em>Movie</em> Poster Wall</h1>
+    <p class="header-sub">十部不可错过的经典与当代电影</p>
+    <div class="divider"><span>✦ COLLECTION ✦</span></div>
+  </header>
+
+  <div class="stats-bar">
+    <div class="stat-item"><div class="stat-num">10</div><div class="stat-label">部精选影片</div></div>
+    <div class="stat-item"><div class="stat-num">9.3</div><div class="stat-label">平均评分</div></div>
+    <div class="stat-item"><div class="stat-num">29yr</div><div class="stat-label">横跨年份</div></div>
+  </div>
+
+  <main class="poster-grid" id="posterGrid"></main>
+
+  <footer>© 2026 电影海报墙 &nbsp;·&nbsp; 海报来源 <a href="https://www.themoviedb.org" target="_blank">TMDB</a></footer>
+
+  <script>
+  (function() {
+    var T = "https://image.tmdb.org/t/p/w500";
+    var movies = [
+      { title: "星际穿越", titleEn: "Interstellar", year: 2014, douban: "9.4", stars: 5, poster: T + "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg" },
+      { title: "肖申克的救赎", titleEn: "The Shawshank Redemption", year: 1994, douban: "9.7", stars: 5, poster: T + "/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg" },
+      { title: "盗梦空间", titleEn: "Inception", year: 2010, douban: "9.3", stars: 5, poster: T + "/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg" },
+      { title: "泰坦尼克号", titleEn: "Titanic", year: 1997, douban: "9.4", stars: 5, poster: T + "/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg" },
+      { title: "阿甘正传", titleEn: "Forrest Gump", year: 1994, douban: "9.7", stars: 5, poster: T + "/arw2vcBveWOVZr6pxd9XTd1TdQa.jpg" },
+      { title: "黑暗骑士", titleEn: "The Dark Knight", year: 2008, douban: "9.2", stars: 5, poster: T + "/qJ2tW6WMUDux911r6m7haRef0WH.jpg" },
+      { title: "千与千寻", titleEn: "Spirited Away", year: 2001, douban: "9.4", stars: 5, poster: T + "/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg" },
+      { title: "流浪地球", titleEn: "The Wandering Earth", year: 2019, douban: "7.9", stars: 4, poster: "https://media-cache.cinematerial.com/p/500x/ypdpjbxx/liu-lang-di-qiu-chinese-movie-poster.jpg?v=1550840058" },
+      { title: "寄生虫", titleEn: "Parasite", year: 2019, douban: "8.8", stars: 4, poster: T + "/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg" },
+      { title: "奥本海默", titleEn: "Oppenheimer", year: 2023, douban: "8.9", stars: 5, poster: T + "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg" }
+    ];
+
+    function starsHTML(n) {
+      var s = '';
+      for (var i = 0; i < 5; i++) { s += '<span class="star ' + (i < n ? 'filled' : 'empty') + '">★</span>'; }
+      return s;
+    }
+
+    var fallbackGradients = [
+      "linear-gradient(160deg,#0f2027,#203a43,#2c5364)",
+      "linear-gradient(160deg,#1a0a00,#3d1200,#600)",
+      "linear-gradient(160deg,#0d0d2b,#1a1a4e,#2d2d7a)",
+      "linear-gradient(160deg,#001f3f,#003366,#0059b3)",
+      "linear-gradient(160deg,#1a2a00,#2e4a00,#4a7600)",
+      "linear-gradient(160deg,#0a0a0a,#1a1a2e,#16213e)",
+      "linear-gradient(160deg,#2d0030,#4a0050,#6d0070)",
+      "linear-gradient(160deg,#001a33,#003366,#004d99)",
+      "linear-gradient(160deg,#1a1a00,#333300,#4d4d00)",
+      "linear-gradient(160deg,#1a0a00,#3d1500,#6b2200)"
+    ];
+
+    var grid = document.getElementById('posterGrid');
+
+    movies.forEach(function(m, idx) {
+      var card = document.createElement('article');
+      card.className = 'poster-card';
+      card.style.animationDelay = (idx * 0.06) + 's';
+      card.addEventListener('click', function() {
+        window.location.href = 'detail.html?id=' + idx;
+      });
+
+      card.innerHTML =
+        '<div class="poster-img-wrap" id="wrap-' + idx + '">' +
+          '<img src="' + m.poster + '" alt="' + m.title + ' 海报" loading="lazy" id="img-' + idx + '" />' +
+          '<div class="poster-overlay">' +
+            '<div class="play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>' +
+            '<div class="overlay-title-en">' + m.titleEn + '</div>' +
+          '</div>' +
+          '<span class="badge">No.' + String(idx+1).padStart(2,'0') + '</span>' +
+          '<span class="rating-badge">' + m.douban + '</span>' +
+        '</div>' +
+        '<div class="poster-info">' +
+          '<div class="poster-title" title="' + m.title + '">' + m.title + '</div>' +
+          '<div class="poster-meta">' +
+            '<span class="poster-year">' + m.year + '</span>' +
+            '<div class="poster-stars">' + starsHTML(m.stars) + '</div>' +
+          '</div>' +
+        '</div>';
+
+      var img = card.querySelector('#img-' + idx);
+      img.addEventListener('load', function() { this.classList.add('loaded'); });
+      img.addEventListener('error', function() {
+        var wrap = card.querySelector('#wrap-' + idx);
+        wrap.style.background = fallbackGradients[idx];
+        this.style.display = 'none';
+        var fb = document.createElement('div');
+        fb.style.cssText = 'position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px';
+        fb.innerHTML = '<div style="font-size:2.2rem;">🎬</div><div style="font-size:0.85rem;font-weight:700;color:#fff;text-align:center">' + m.title + '</div><div style="font-size:0.68rem;color:rgba(255,255,255,0.4)">' + m.titleEn + '</div>';
+        wrap.appendChild(fb);
+      });
+
+      grid.appendChild(card);
+    });
+  })();
+  </script>
+</body>
+</html>

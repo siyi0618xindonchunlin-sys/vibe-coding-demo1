@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>电影详情</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red: #e50914;
+      --red-dark: #b3000f;
+      --red-glow: rgba(229, 9, 20, 0.35);
+      --gold: #f5c518;
+      --bg: #080808;
+      --bg2: #0f0f0f;
+      --bg3: #161616;
+      --bg4: #1e1e1e;
+      --text: #f0f0f0;
+      --text-muted: #777;
+      --text-dim: #444;
+      --border: rgba(255,255,255,0.06);
+      --card-radius: 14px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Sans SC', 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ═══════════════ HERO ═══════════════ */
+    .hero {
+      position: relative;
+      height: 65vh;
+      min-height: 380px;
+      overflow: hidden;
+    }
+
+    .hero-backdrop {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      filter: brightness(0.45) saturate(1.2);
+    }
+
+    .hero-gradient {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to bottom, rgba(8,8,8,0.2) 0%, transparent 30%, rgba(8,8,8,0.6) 65%, var(--bg) 100%),
+        linear-gradient(to right, rgba(8,8,8,0.7) 0%, transparent 55%);
+    }
+
+    /* 顶部导航 */
+    .topbar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      padding: 20px 40px;
+      gap: 16px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: var(--text);
+      text-decoration: none;
+      padding: 8px 18px;
+      border-radius: 30px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      backdrop-filter: blur(10px);
+      transition: background 0.2s, border-color 0.2s, transform 0.2s;
+    }
+
+    .back-btn:hover {
+      background: rgba(255,255,255,0.15);
+      border-color: rgba(255,255,255,0.25);
+      transform: translateX(-3px);
+    }
+
+    .back-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+    .topbar-title {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* 主演头像 */
+    .cast-row {
+      position: absolute;
+      bottom: 28px;
+      left: 40px;
+      right: 40px;
+      z-index: 10;
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .cast-row::-webkit-scrollbar { display: none; }
+
+    .cast-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.25s;
+      flex-shrink: 0;
+    }
+
+    .cast-chip:hover { transform: translateY(-4px); }
+
+    .cast-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid rgba(255,255,255,0.2);
+      background: var(--bg4);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cast-avatar img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+
+    .cast-name {
+      font-size: 0.65rem;
+      color: rgba(255,255,255,0.7);
+      text-align: center;
+      max-width: 60px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ═══════════════ MAIN CONTENT ═══════════════ */
+    .content-wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 40px 80px;
+    }
+
+    /* 主信息区 */
+    .movie-head {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 36px;
+      margin-top: -80px;
+      position: relative;
+      z-index: 5;
+    }
+
+    @media (max-width: 700px) {
+      .movie-head { grid-template-columns: 1fr; gap: 20px; margin-top: -40px; }
+      .topbar { padding: 16px 20px; }
+      .content-wrap { padding: 0 20px 60px; }
+      .cast-row { display: none; }
+    }
+
+    /* 左侧海报 */
+    .detail-poster-wrap {
+      position: relative;
+    }
+
+    .detail-poster {
+      width: 100%;
+      border-radius: var(--card-radius);
+      object-fit: cover;
+      aspect-ratio: 2 / 3;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.06);
+      display: block;
+    }
+
+    .poster-fallback {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      border-radius: var(--card-radius);
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: linear-gradient(160deg,#1a1a2e,#16213e);
+      box-shadow: 0 24px 80px rgba(0,0,0,0.8);
+      display: none;
+    }
+
+    .poster-fallback .emoji { font-size: 4rem; }
+    .poster-fallback .ftitle { font-size: 1rem; font-weight: 700; color: #fff; text-align: center; padding: 0 16px; }
+    .poster-fallback .fen { font-size: 0.72rem; color: rgba(255,255,255,0.5); }
+
+    /* 右侧信息 */
+    .movie-meta-right { padding-top: 12px; }
+
+    .movie-original-title {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .movie-title-main {
+      font-size: clamp(1.7rem, 4vw, 2.6rem);
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.01em;
+      background: linear-gradient(135deg,#fff 60%,#aaa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 6px;
+    }
+
+    .movie-tagline {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      font-style: italic;
+      margin-bottom: 20px;
+      opacity: 0.8;
+    }
+
+    /* 评分区 */
+    .ratings-row {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+
+    .rating-card {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 16px;
+      text-align: center;
+      min-width: 88px;
+    }
+
+    .rating-src {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+      text-transform: uppercase;
+    }
+
+    .rating-num {
+      font-size: 1.45rem;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .rating-max { font-size: 0.72rem; color: var(--text-muted); font-weight: 400; }
+
+    .rating-douban .rating-num { color: #00b51d; }
+    .rating-tmdb .rating-num { color: #01b4e4; }
+    .rating-imdb .rating-num { color: #f5c518; }
+
+    /* 电影基本信息 */
+    .info-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .info-chip {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .info-chip strong { color: var(--text); font-weight: 600; }
+
+    /* 剧情简介 */
+    .section-title {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+
+    .synopsis {
+      font-size: 0.9rem;
+      line-height: 1.8;
+      color: rgba(240,240,240,0.8);
+      margin-bottom: 26px;
+    }
+
+    /* 导演/演员 */
+    .credits-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 28px;
+    }
+
+    @media (max-width: 500px) {
+      .credits-grid { grid-template-columns: 1fr; }
+    }
+
+    .credit-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .credit-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .credit-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--bg4);
+      flex-shrink: 0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .credit-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .credit-name { font-size: 0.84rem; font-weight: 600; color: var(--text); }
+    .credit-role { font-size: 0.7rem; color: var(--text-muted); }
+
+    /* ═══════════════ 画廊 ═══════════════ */
+    .gallery-section { margin-top: 38px; }
+
+    .gallery-scroll {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 16px;
+      scrollbar-width: thin;
+      scrollbar-color: #333 var(--bg);
+    }
+
+    .gallery-scroll::-webkit-scrollbar { height: 4px; }
+    .gallery-scroll::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+    .gallery-item {
+      flex-shrink: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.25s, box-shadow 0.25s;
+    }
+
+    .gallery-item:hover {
+      transform: scale(1.04);
+      box-shadow: 0 8px 32px rgba(229,9,20,0.3);
+    }
+
+    .gallery-item img {
+      display: block;
+      height: 140px;
+      width: auto;
+      object-fit: cover;
+    }
+
+    .gallery-item.wide img {
+      width: 260px;
+      height: 146px;
+    }
+
+    /* ═══════════════ 分割线 ═══════════════ */
+    .section-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 34px 0;
+    }
+
+    /* ═══════════════ 加载状态 ═══════════════ */
+    .loading-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 1000;
+      transition: opacity 0.4s;
+    }
+
+    .loading-screen.hidden { opacity: 0; pointer-events: none; }
+
+    .loading-spinner {
+      width: 38px; height: 38px;
+      border: 3px solid rgba(229,9,20,0.15);
+      border-top-color: var(--red);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loading-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+    }
+
+    /* ═══════════════ Footer ═══════════════ */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 24px;
+      color: #333;
+      font-size: 0.76rem;
+      border-top: 1px solid #1a1a1a;
+    }
+
+    footer a { color: #555; text-decoration: none; }
+    footer a:hover { color: var(--red); }
+  </style>
+</head>
+<body>
+
+  <!-- 加载状态 -->
+  <div class="loading-screen" id="loadingScreen">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">正在加载电影详情...</div>
+  </div>
+
+  <!-- Hero 区 -->
+  <div class="hero">
+    <img class="hero-backdrop" id="heroBackdrop" src="" alt="" />
+    <div class="hero-gradient"></div>
+
+    <nav class="topbar">
+      <a class="back-btn" href="index.html">
+        <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+        返回海报墙
+      </a>
+      <span class="topbar-title">电影详情</span>
+    </nav>
+
+    <div class="cast-row" id="castRow"></div>
+  </div>
+
+  <!-- 主内容 -->
+  <div class="content-wrap">
+    <div class="movie-head">
+
+      <!-- 左侧海报 -->
+      <div class="detail-poster-wrap">
+        <img class="detail-poster" id="detailPoster" src="" alt="" />
+        <div class="poster-fallback" id="posterFallback">
+          <div class="emoji">🎬</div>
+          <div class="ftitle" id="fallbackTitle"></div>
+          <div class="fen" id="fallbackEn"></div>
+        </div>
+      </div>
+
+      <!-- 右侧信息 -->
+      <div class="movie-meta-right">
+        <div class="movie-original-title" id="originalTitle"></div>
+        <h1 class="movie-title-main" id="movieTitle"></h1>
+        <div class="movie-tagline" id="tagline"></div>
+
+        <!-- 评分 -->
+        <div class="ratings-row" id="ratingsRow"></div>
+
+        <!-- 基本信息 -->
+        <div class="info-chips" id="infoChips"></div>
+
+        <!-- 剧情简介 -->
+        <div class="section-title">剧情简介</div>
+        <p class="synopsis" id="synopsis"></p>
+
+        <!-- 导演 & 演员 -->
+        <div class="credits-grid">
+          <div class="credit-section">
+            <div class="section-title">导演</div>
+            <ul class="credit-list" id="directorsList"></ul>
+          </div>
+          <div class="credit-section">
+            <div class="section-title">主演</div>
+            <ul class="credit-list" id="castList"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分割线 -->
+    <hr class="section-divider" />
+
+    <!-- 图片画廊 -->
+    <div class="gallery-section">
+      <div class="section-title">精选剧照 &amp; 海报</div>
+      <div class="gallery-scroll" id="gallery"></div>
+    </div>
+  </div>
+
+  <footer>
+    © 2026 电影海报墙 &nbsp;·&nbsp; 数据来源 <a href="https://www.themoviedb.org" target="_blank">TMDB</a> &nbsp;·&nbsp; 豆瓣评分来自豆瓣网
+  </footer>
+
+  <script>
+  (function() {
+    'use strict';
+
+    const T = 'https://image.tmdb.org/t/p';
+    const TB = T + '/w780';
+    const TP = T + '/w500';
+    const TS = T + '/w185';
+
+    const movies = [
+      {
+        title: "星际穿越", titleEn: "Interstellar", year: 2014,
+        doubanScore: "9.4", tmdbScore: "8.4", imdbScore: "8.7",
+        runtime: "169 分钟", genre: "科幻 / 冒险 / 剧情",
+        tagline: "人类从未停止对星空的想象",
+        synopsis: "在不远的未来，地球环境急剧恶化，沙尘暴肆虐，农作物相继枯萎。前NASA宇航员库珀被迫在农场务农，却意外发现NASA秘密计划——穿越星系寻找人类新家园。在神秘引力异常的引导下，库珀与女儿墨菲发现了隐藏在书架背后的时空秘密，登上了穿越黑洞的太空船，踏上了一场改变人类命运的星际之旅。",
+        directors: [{ name: "克里斯托弗·诺兰", nameEn: "Christopher Nolan", avatar: TS + "/ptmMVproy3g8DLvhVRTGSzXwLzBt.jpg" }],
+        cast: [
+          { name: "马修·麦康纳", nameEn: "Matthew McConaughey", role: "库珀", avatar: TS + "/p3kjWiHwrJvLbB0BHM7Tzu7blC1.jpg" },
+          { name: "安妮·海瑟薇", nameEn: "Anne Hathaway", role: "布兰德", avatar: TS + "/tLelKoPNiyJCSEtQTz1FGv4TLGc.jpg" },
+          { name: "杰西卡·查斯坦", nameEn: "Jessica Chastain", role: "墨菲（成年）", avatar: TS + "/lodMzLKSdrPcBry6TdoDsMN3Vge.jpg" },
+          { name: "迈克尔·凯恩", nameEn: "Michael Caine", role: "教授布兰德", avatar: TS + "/klNxWlUHhzJfJf7YJ7DwgLMy1Jl.jpg" }
+        ],
+        backdrop: TB + "/xJHokMbljvjADYdit5fK5VQsXEG.jpg",
+        poster: TP + "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
+        gallery: [
+          { url: TB + "/xJHokMbljvjADYdit5fK5VQsXEG.jpg", wide: true },
+          { url: TB + "/rAiNzF8dprBWcCgJ5jOWwqvrQgW.jpg", wide: true },
+          { url: TP + "/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg", wide: false },
+          { url: TP + "/mainSfS3WQBCkjQD6XMCXwVjMlZh.jpg", wide: false },
+          { url: TB + "/bLJTjfbZ1aBDo8DLA2XjuyF10S.jpg", wide: true }
+        ]
+      },
+      {
+        title: "肖申克的救赎", titleEn: "The Shawshank Redemption", year: 1994,
+        doubanScore: "9.7", tmdbScore: "8.7", imdbScore: "9.3",
+        runtime: "142 分钟", genre: "剧情 / 犯罪",
+        tagline: "恐惧让你沦为囚犯，希望让你重获自由",
+        synopsis: "1947年，银行家安迪·杜佛兰被冤枉杀害妻子及其情人，入狱终身监禁。在肖申克监狱，他结识了囚犯瑞德，凭借过人才智在监狱中站稳脚跟，同时暗中筹划着惊天越狱计划。在长达19年的牢狱生涯中，他用一把小小的石锤凿出了一条通往自由的人生之路。",
+        directors: [{ name: "弗兰克·德拉邦特", nameEn: "Frank Darabont", avatar: TS + "/p3kjWiHwrJvLbB0BHM7Tzu7blC1.jpg" }],
+        cast: [
+          { name: "蒂姆·罗宾斯", nameEn: "Tim Robbins", role: "安迪", avatar: TS + "/hCu1zTCFa2M4ZZy8c7YzUDMJqS.jpg" },
+          { name: "摩根·弗里曼", nameEn: "Morgan Freeman", role: "瑞德", avatar: TS + "/olPXihoXj8kMHLxNqAp7qhY0yV4.jpg" },
+          { name: "鲍勃·冈顿", nameEn: "Bob Gunton", role: "典狱长诺顿", avatar: TS + "/jLnJqMeWZxV7W6NLCHdS1biMEW5.jpg" },
+          { name: "威廉·桑德勒", nameEn: "William Sadler", role: "赫伍", avatar: TS + "/yJHH7vBzplD9bC8hqTQA9CUSX3d.jpg" }
+        ],
+        backdrop: TB + "/kXfqcdQvPMQLQ5QBJPsm52bQQj4.jpg",
+        poster: TP + "/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg",
+        gallery: [
+          { url: TB + "/kXfqcdQvPMQLQ5QBJPsm52bQQj4.jpg", wide: true },
+          { url: TP + "/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg", wide: false },
+          { url: TB + "/sDl0vVRcveMCoxhL5c8b9qCAevP.jpg", wide: true },
+          { url: TP + "/9iy92rQUlEbg0VZhbqK0UvTzfV5.jpg", wide: false }
+        ]
+      },
+      {
+        title: "盗梦空间", titleEn: "Inception", year: 2010,
+        doubanScore: "9.3", tmdbScore: "8.4", imdbScore: "8.8",
+        runtime: "148 分钟", genre: "科幻 / 动作 / 惊悚",
+        tagline: "你的梦境是什么？",
+        synopsis: "多姆·柯布是一位经验老道的窃贼，专门从他人内心盗取珍贵的秘密。然而当他的技能被用于在梦中植入思想时，他成为国际逃犯。为了回归正常生活，他接受了一份看似不可能的任务：在他人梦中植入一个简单的念头。如果成功，这将是他最后一次与子女团聚的机会。",
+        directors: [{ name: "克里斯托弗·诺兰", nameEn: "Christopher Nolan", avatar: TS + "/ptmMVproy3g8DLvhVRTGSzXwLzBt.jpg" }],
+        cast: [
+          { name: "莱昂纳多·迪卡普里奥", nameEn: "Leonardo DiCaprio", role: "多姆·柯布", avatar: TS + "/9gkPBDMbnb3KhcMr4Y7XPsP3n5I.jpg" },
+          { name: "约瑟夫·高登-莱维特", nameEn: "Joseph Gordon-Levitt", role: "阿瑟", avatar: TS + "/zM553MN2nzL3Y3DYR8P9C2LThZL.jpg" },
+          { name: "玛丽昂·歌迪亚", nameEn: "Marion Cotillard", role: "梅尔", avatar: TS + "/2wsFQU3z6IHt8NqZRLZOh7Whmcw.jpg" },
+          { name: "汤姆·哈迪", nameEn: "Tom Hardy", role: "埃姆斯", avatar: TS + "/d81K0RH8UX7tZj49tZaQhZ9ewH.jpg" }
+        ],
+        backdrop: TB + "/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",
+        poster: TP + "/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
+        gallery: [
+          { url: TB + "/s3TBrRGB1iav7gFOCNx3H31MoES.jpg", wide: true },
+          { url: TP + "/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg", wide: false },
+          { url: TB + "/1gqBrlmvoM7mC6qWoqs8yY5J6sQ.jpg", wide: true },
+          { url: TP + "/8ZTVellFMMmfHGeE3D04aISdYj.jpg", wide: false }
+        ]
+      },
+      {
+        title: "泰坦尼克号", titleEn: "Titanic", year: 1997,
+        doubanScore: "9.4", tmdbScore: "7.9", imdbScore: "7.9",
+        runtime: "194 分钟", genre: "剧情 / 爱情 / 灾难",
+        tagline: "超越生死，超越命运的爱情史诗",
+        synopsis: "1912年，贵族少女罗丝与穷画家杰克在泰坦尼克号上相遇并坠入爱河。然而这艘"永不沉没"的豪华邮轮撞上冰山，灾难降临。在生死存亡之际，杰克将生存的机会留给罗丝，自己却沉入冰冷的大西洋。这段短暂而炽热的爱情，成为影史上最令人心碎的爱情传奇。",
+        directors: [{ name: "詹姆斯·卡梅隆", nameEn: "James Cameron", avatar: TS + "/5UdNj5yvdN5ji1gJFzLrBr0wCfT.jpg" }],
+        cast: [
+          { name: "莱昂纳多·迪卡普里奥", nameEn: "Leonardo DiCaprio", role: "杰克·道森", avatar: TS + "/9gkPBDMbnb3KhcMr4Y7XPsP3n5I.jpg" },
+          { name: "凯特·温丝莱特", nameEn: "Kate Winslet", role: "罗丝", avatar: TS + "/bNuKWS97z5bLkMCjGBzq5j3TX3W.jpg" },
+          { name: "凯西·贝茨", nameEn: "Kathy Bates", role: "茉莉·布朗", avatar: TS + "/thyB9f9ojB1yj1OzSsMhNJyJSq.jpg" },
+          { name: "比尔·帕克斯顿", nameEn: "Bill Paxton", role: "布洛克·洛维特", avatar: TS + "/jLnqomJJ9w3qJHO5l7M0ELvThZL.jpg" }
+        ],
+        backdrop: TB + "/4RsZs2J4MdJyHC9yDOTZRvHcdi.jpg",
+        poster: TP + "/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg",
+        gallery: [
+          { url: TB + "/4RsZs2J4MdJyHC9yDOTZRvHcdi.jpg", wide: true },
+          { url: TP + "/9xjZS2rlVxm8SFx8kPC3aIGCOYQ.jpg", wide: false },
+          { url: TB + "/dDPvKhFyhvHYbEAje8m1PLv3pCL.jpg", wide: true },
+          { url: TP + "/pyEG0f2Umc9v8IM9j6qW3RFXxT5.jpg", wide: false }
+        ]
+      },
+      {
+        title: "阿甘正传", titleEn: "Forrest Gump", year: 1994,
+        doubanScore: "9.7", tmdbScore: "8.5", imdbScore: "8.8",
+        runtime: "142 分钟", genre: "剧情 / 爱情 / 喜剧",
+        tagline: "生活就像一盒巧克力，你永远不知道下一颗是什么味道",
+        synopsis: "智商只有75的阿甘童年时期因佩戴腿部矫正器而行动不便，却凭借惊人的奔跑速度改变了自己的人生轨迹。他见证了20世纪美国几乎所有重大历史事件：猫王、乒乓外交、越战、华盛顿反战运动……阿甘以善良、纯真和执着，在纷乱的时代中书写了一个平凡却传奇的人生。",
+        directors: [{ name: "罗伯特·泽米吉斯", nameEn: "Robert Zemeckis", avatar: TS + "/vdqpJBPqw9PhPUyKyHhRyh8SnbL.jpg" }],
+        cast: [
+          { name: "汤姆·汉克斯", nameEn: "Tom Hanks", role: "阿甘", avatar: TS + "/xxPMucw8xw5x2nJCpz7tMYTGBLx.jpg" },
+          { name: "罗宾·怀特", nameEn: "Robin Wright", role: "珍妮", avatar: TS + "/bLJTjfbZ1aBDo8DLA2XjuyF10S.jpg" },
+          { name: "萨莉·菲尔德", nameEn: "Sally Field", role: "阿甘母亲", avatar: TS + "/xLGa6GwlkhVTL7KYl1xMJMvPcCq.jpg" },
+          { name: "加里·Sinise", nameEn: "Gary Sinise", role: "泰勒中尉", avatar: TS + "/jCqPMrmDxhT3unyK5aSAjsRwG0l.jpg" }
+        ],
+        backdrop: TB + "/5hNcsnMGU7fhKznJb1oS2HfQ8Ty.jpg",
+        poster: TP + "/arw2vcBveWOVZr6pxd9XTd1TdQa.jpg",
+        gallery: [
+          { url: TB + "/5hNcsnMGU7fhKznJb1oS2HfQ8Ty.jpg", wide: true },
+          { url: TP + "/arw2vcBveWOVZr6pxd9XTd1TdQa.jpg", wide: false },
+          { url: TB + "/5T44IcZIOZ3KCPfHK9K5z9l0wO4.jpg", wide: true },
+          { url: TP + "/q6y0Go1tsGEsmtFryDOJo3dEmqu.jpg", wide: false }
+        ]
+      },
+      {
+        title: "黑暗骑士", titleEn: "The Dark Knight", year: 2008,
+        doubanScore: "9.2", tmdbScore: "8.5", imdbScore: "9.0",
+        runtime: "152 分钟", genre: "动作 / 犯罪 / 剧情",
+        tagline: "黎明前的黑暗，总是最深沉的",
+        synopsis: "蝙蝠侠在警官吉姆·戈登和检察官哈维·登特的帮助下，将哥谭市的黑帮一网打尽。然而当小丑带着混乱与无政府主义卷土重来时，蝙蝠侠面临着前所未有的道德困境——为了保护秩序，是否可以打破自己的原则？",
+        directors: [{ name: "克里斯托弗·诺兰", nameEn: "Christopher Nolan", avatar: TS + "/ptmMVproy3g8DLvhVRTGSzXwLzBt.jpg" }],
+        cast: [
+          { name: "克里斯蒂安·贝尔", nameEn: "Christian Bale", role: "蝙蝠侠", avatar: TS + "/7v0MF6t7n4u9uS8Socy9dCGYyKu.jpg" },
+          { name: "希斯·莱杰", nameEn: "Heath Ledger", role: "小丑", avatar: TS + "/5Y9HnYAaZkGvq58J3sS7wI1a.jpg" },
+          { name: "艾伦·艾克哈特", nameEn: "Aaron Eckhart", role: "哈维·登特", avatar: TS + "/hsG5b1z3RxX3MO1eqIO0FD13dLV.jpg" },
+          { name: "加里·奥德曼", nameEn: "Gary Oldman", role: "吉姆·戈登", avatar: TS + "/2v9FVVBUrrkW2m3QOcYkuhqaIyT.jpg" }
+        ],
+        backdrop: TB + "/nMKdUUhR3jGr8XO8fwfxH0QGZ9e.jpg",
+        poster: TP + "/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+        gallery: [
+          { url: TB + "/nMKdUUhR3jGr8XO8fwfxH0QGZ9e.jpg", wide: true },
+          { url: TP + "/qJ2tW6WMUDux911r6m7haRef0WH.jpg", wide: false },
+          { url: TB + "/h2a8FHDeVYjcIOQ5RsMMcvgGj.jpg", wide: true },
+          { url: TP + "/rDwQZ5f2VL8CyHzqatC6ZQFvFh.jpg", wide: false }
+        ]
+      },
+      {
+        title: "千与千寻", titleEn: "Spirited Away", year: 2001,
+        doubanScore: "9.4", tmdbScore: "8.5", imdbScore: "8.6",
+        runtime: "125 分钟", genre: "动画 / 奇幻 / 冒险",
+        tagline: "别丢了自己",
+        synopsis: "10岁的千寻与父母误入神灵世界，父母因贪吃被变成猪。为了拯救父母，千寻不得不在汤婆婆经营的油屋中工作。在这个光怪陆离的世界里，千寻逐渐学会了勇敢、善良与责任，找回了自己真正的名字，帮助河神、拯救无脸男，最终成功带父母回到人类世界。",
+        directors: [{ name: "宫崎骏", nameEn: "Hayao Miyazaki", avatar: TS + "/p1uT2hw8hqbYrmWBZSDXa5KCOkM.jpg" }],
+        cast: [
+          { name: "柊瑠美", nameEn: "Rami Sum", role: "千寻（配音）", avatar: TS + "/5NdlL3DTT3YD5F0hs4z6y6yRxw.jpg" },
+          { name: "入野自由", nameEn: "Miyu Irino", role: "白龙（配音）", avatar: "" },
+          { name: "夏木麻里", nameEn: "Mari Natsuki", role: "汤婆婆/钱婆婆", avatar: TS + "/vKuhWpMaXGh6L2S0d8MLiQgXMEH.jpg" },
+          { name: "我妻三轮", nameEn: "Akio Tsukada", role: "锅炉爷爷", avatar: "" }
+        ],
+        backdrop: TB + "/AbiUBzIJyLTVdj_sxbz0Iu6qMYD.jpg",
+        poster: TP + "/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
+        gallery: [
+          { url: TB + "/AbiUBzIJyLTVdj_sxbz0Iu6qMYD.jpg", wide: true },
+          { url: TP + "/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg", wide: false },
+          { url: TB + "/9cibtBAcQG7k8gFHABVVTawJfpS.jpg", wide: true },
+          { url: TP + "/6EftYLOdTLjJBuKmWLV2iJy1p2P.jpg", wide: false }
+        ]
+      },
+      {
+        title: "流浪地球", titleEn: "The Wandering Earth", year: 2019,
+        doubanScore: "7.9", tmdbScore: "6.6", imdbScore: "6.5",
+        runtime: "111 分钟", genre: "科幻 / 冒险 / 灾难",
+        tagline: "带着地球去流浪，是中国人独有的浪漫",
+        synopsis: "未来的太阳即将衰老膨胀，100年后将吞噬地球，300年后整个太阳系将不复存在。人类联合起来，倾全球之力在地球表面建造了12000座行星发动机，将地球推离轨道，前往4.2光年外的比邻星。少年刘启带着妹妹韩朵朵偷走爷爷的驾驶卡，利用木星引力弹弓效应逃离太阳系，展开了一场跨越2500年、100代人的宇宙流浪之旅。",
+        directors: [{ name: "郭帆", nameEn: "Frant Gwo", avatar: TS + "/aSiCs0U3W8L1TUv4aUCLFI0jdTZ.jpg" }],
+        cast: [
+          { name: "屈楚萧", nameEn: "Qu Chuxiao", role: "刘启", avatar: TS + "/kIXAJJus8hkVIXJ4q8zNJxBk0x5.jpg" },
+          { name: "吴京", nameEn: "Wu Jing", role: "刘培强", avatar: TS + "/7KEqSk1o7yKSh0iTPiP3TIGBkf8.jpg" },
+          { name: "李光洁", nameEn: "Li Guangjie", role: "王磊", avatar: TS + "/7KEqSk1o7yKSh0iTPiP3TIGBkf8.jpg" },
+          { name: "吴孟达", nameEn: "Ng Man-tat", role: "韩子昂", avatar: TS + "/lw1BwZf6n3U3Dq5vL3YvkT6SOTh.jpg" }
+        ],
+        backdrop: TB + "/7ABsaBkO1sEAjACmw8kWCF2MtP9.jpg",
+        poster: "https://media-cache.cinematerial.com/p/500x/ypdpjbxx/liu-lang-di-qiu-chinese-movie-poster.jpg?v=1550840058",
+        gallery: [
+          { url: TB + "/7ABsaBkO1sEAjACmw8kWCF2MtP9.jpg", wide: true },
+          { url: "https://media-cache.cinematerial.com/p/500x/ypdpjbxx/liu-lang-di-qiu-chinese-movie-poster.jpg?v=1550840058", wide: false },
+          { url: TB + "/vXqzNUNf03bNY7LCqOzTdHWCJbg.jpg", wide: true },
+          { url: TP + "/yJEFS8023h7fwSirL6kaW9hQOoj.jpg", wide: false }
+        ]
+      },
+      {
+        title: "寄生虫", titleEn: "Parasite", year: 2019,
+        doubanScore: "8.8", tmdbScore: "8.5", imdbScore: "8.5",
+        runtime: "132 分钟", genre: "剧情 / 喜剧 / 惊悚",
+        tagline: "不是"有钱却很善良"，是"有钱所以善良"",
+        synopsis: "住在半地下室的基宇在同学引荐下，来到富豪朴社长的家中担任家庭教师，并逐步将家人一个个安插入富豪家庭工作。然而看似天衣无缝的计划，却因一个意外揭开了更惊人的秘密。当两个阶层、两个家庭的命运在暴雨之夜猛然碰撞，悲剧悄然降临，暴露出韩国社会阶层固化的残酷真相。",
+        directors: [{ name: "奉俊昊", nameEn: "Bong Joon-ho", avatar: TS + "/hnNAyjJg0Yb3J6G4qpnGYxfX1P7.jpg" }],
+        cast: [
+          { name: "崔宇植", nameEn: "Choi Woo-shik", role: "基宇", avatar: TS + "/hpGh0zu2I2P4TF5MYdmDBpJrzqZ.jpg" },
+          { name: "宋康昊", nameEn: "Song Kang-ho", role: "基泽", avatar: TS + "/sCIIiE8aXjXfWLnFZajQjIv8Bu4.jpg" },
+          { name: "曹汝贞", nameEn: "Park So-dam", role: "基婷", avatar: TS + "/sGf7S5gBQMOSdc7ZkvYxVp4JzqP.jpg" },
+          { name: "李善均", nameEn: "Lee Sun-kyun", role: "朴社长", avatar: TS + "/j9H2mKqEoG3vNlJSEpJMhLpT3Qz.jpg" }
+        ],
+        backdrop: TB + "/TU9NIjwzjoKPwQHoHshkFcQUCG.jpg",
+        poster: TP + "/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+        gallery: [
+          { url: TB + "/TU9NIjwzjoKPwQHoHshkFcQUCG.jpg", wide: true },
+          { url: TP + "/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg", wide: false },
+          { url: TB + "/8ZTVellFMMmfHGeE3D04aISdYj.jpg", wide: true },
+          { url: TP + "/vnbZJN7RILZsj2N2Q2XjY2G1d7y.jpg", wide: false }
+        ]
+      },
+      {
+        title: "奥本海默", titleEn: "Oppenheimer", year: 2023,
+        doubanScore: "8.9", tmdbScore: "8.1", imdbScore: "8.4",
+        runtime: "180 分钟", genre: "剧情 / 传记 / 历史",
+        tagline: "现在我成了死神，世界的毁灭者",
+        synopsis: "J·罗伯特·奥本海默是二战期间美国曼哈顿计划的领导者，他带领科学家团队在短短三年内研制出了世界上第一颗原子弹。然而当核爆成功的那一刻，奥本海默的内心充满了复杂的情感——他是改变了世界格局的功臣，也是可能引发人类毁灭的罪人。影片以三人审判为主线，深度剖析这位"原子弹之父"的传奇人生与道德挣扎。",
+        directors: [{ name: "克里斯托弗·诺兰", nameEn: "Christopher Nolan", avatar: TS + "/ptmMVproy3g8DLvhVRTGSzXwLzBt.jpg" }],
+        cast: [
+          { name: "基里安·墨菲", nameEn: "Cillian Murphy", role: "奥本海默", avatar: TS + "/llkbyWKwpfowZ6C8peBjIV9jj99.jpg" },
+          { name: "艾米莉·布朗特", nameEn: "Emily Blunt", role: "Kitty Oppenheimer", avatar: TS + "/lJloTOheuQSirSLXNA3JHsrMNfH.jpg" },
+          { name: "马特·达蒙", nameEn: "Matt Damon", role: "莱斯利·格罗夫斯", avatar: TS + "/ehBkob6wDHvjF6MfMzkFi7G6AIq.jpg" },
+          { name: "小罗伯特·唐尼", nameEn: "Robert Downey Jr.", role: "刘易斯·斯特劳斯", avatar: TS + "/im9SAqJPZKEbVZGmjXuLI4O7RvM.jpg" }
+        ],
+        backdrop: TB + "/rLb2PvdJeEnPuAYlI8MiqJ6q7HM.jpg",
+        poster: TP + "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg",
+        gallery: [
+          { url: TB + "/rLb2PvdJeEnPuAYlI8MiqJ6q7HM.jpg", wide: true },
+          { url: TP + "/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg", wide: false },
+          { url: TB + "/fHDjGGiUnipcxEH1JXC4eAVq64s.jpg", wide: true },
+          { url: TP + "/26iNEXJ3J0CgYWqzqppJz5GuzFS.jpg", wide: false }
+        ]
+      }
+    ];
+
+    // 解析 URL 参数
+    const params = new URLSearchParams(window.location.search);
+    const idx = parseInt(params.get('id') ?? '0', 10);
+    const movie = movies[idx] || movies[0];
+
+    // 容错：保底隐藏 loading（即使 JS 出错）
+    setTimeout(function hideLoading() {
+      const el = document.getElementById('loadingScreen');
+      if (el) {
+        el.classList.add('hidden');
+        setTimeout(function(){ el.style.display = 'none'; }, 400);
+      }
+    }, 1200);
+
+    try {
+      // Hero backdrop
+      const heroBackdrop = document.getElementById('heroBackdrop');
+      heroBackdrop.src = movie.backdrop;
+      heroBackdrop.alt = movie.title + ' 背景图';
+      heroBackdrop.onerror = function() { this.style.display = 'none'; };
+
+      // Poster
+      const detailPoster = document.getElementById('detailPoster');
+      const posterFallback = document.getElementById('posterFallback');
+      detailPoster.src = movie.poster;
+      detailPoster.alt = movie.title + ' 海报';
+      detailPoster.onload = function() {
+        this.style.display = 'block';
+        posterFallback.style.display = 'none';
+      };
+      detailPoster.onerror = function() {
+        this.style.display = 'none';
+        posterFallback.style.display = 'flex';
+        document.getElementById('fallbackTitle').textContent = movie.title;
+        document.getElementById('fallbackEn').textContent = movie.titleEn;
+      };
+
+      // 文本
+      document.getElementById('originalTitle').textContent = movie.titleEn + ' · ' + movie.year;
+      document.getElementById('movieTitle').textContent = movie.title;
+      document.getElementById('tagline').textContent = '「 ' + movie.tagline + ' 」';
+      document.getElementById('synopsis').textContent = movie.synopsis;
+
+      // 评分
+      document.getElementById('ratingsRow').innerHTML =
+        '<div class="rating-card rating-douban"><div class="rating-src">豆瓣</div><div class="rating-num">' + movie.doubanScore + '<span class="rating-max">/10</span></div></div>' +
+        '<div class="rating-card rating-tmdb"><div class="rating-src">TMDB</div><div class="rating-num">' + movie.tmdbScore + '<span class="rating-max">/10</span></div></div>' +
+        '<div class="rating-card rating-imdb"><div class="rating-src">IMDb</div><div class="rating-num">' + movie.imdbScore + '<span class="rating-max">/10</span></div></div>';
+
+      // Info chips
+      document.getElementById('infoChips').innerHTML =
+        '<span class="info-chip"><strong>' + movie.year + '</strong> 年</span>' +
+        '<span class="info-chip">' + movie.genre + '</span>' +
+        '<span class="info-chip">' + movie.runtime + '</span>';
+
+      // Directors
+      document.getElementById('directorsList').innerHTML = movie.directors.map(function(d) {
+        var img = d.avatar ? '<img src="' + d.avatar + '" alt="' + d.name + '" onerror="this.parentElement.style.background=\'#333\'"/>' : '<span style="font-size:1.2rem">🎬</span>';
+        return '<li class="credit-item"><div class="credit-avatar">' + img + '</div><div><div class="credit-name">' + d.name + '</div><div class="credit-role">' + d.nameEn + '</div></div></li>';
+      }).join('');
+
+      // Cast
+      document.getElementById('castList').innerHTML = movie.cast.map(function(c) {
+        var img = c.avatar ? '<img src="' + c.avatar + '" alt="' + c.name + '" onerror="this.parentElement.style.background=\'#333\'"/>' : '<span style="font-size:1.2rem">🎬</span>';
+        return '<li class="credit-item"><div class="credit-avatar">' + img + '</div><div><div class="credit-name">' + c.name + '</div><div class="credit-role">' + c.nameEn + ' · ' + c.role + '</div></div></li>';
+      }).join('');
+
+      // Cast row
+      document.getElementById('castRow').innerHTML = movie.cast.slice(0,5).map(function(c) {
+        var img = c.avatar ? '<img src="' + c.avatar + '" alt="' + c.name + '" onerror="this.style.display=\'none\'"/>' : '<span style="font-size:1.4rem">🎬</span>';
+        return '<a class="cast-chip" href="javascript:void(0)"><div class="cast-avatar">' + img + '</div><div class="cast-name">' + c.name + '</div></a>';
+      }).join('');
+
+      // Gallery
+      document.getElementById('gallery').innerHTML = movie.gallery.map(function(item, gi) {
+        return '<div class="gallery-item' + (item.wide ? ' wide' : '') + '" onclick="openLightbox(\'' + item.url.replace(/'/g, "\\'") + '\', \'' + movie.title + ' 剧照 ' + (gi+1) + '\')">' +
+          '<img src="' + item.url + '" alt="剧照 ' + (gi+1) + '" loading="lazy" onerror="this.src=\'https://image.tmdb.org/t/p/w500/6C0VXJbQCdDgL4NGQPNH6F5V3nN.jpg\'" />' +
+          '</div>';
+      }).join('');
+
+      // Title
+      document.title = movie.title + ' · ' + movie.titleEn + ' — 电影详情';
+
+    } catch (e) {
+      console.error('Detail render error:', e);
+    }
+
+    // 灯箱
+    window.openLightbox = function(src, caption) {
+      var overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.94);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-direction:column;gap:16px;';
+      overlay.innerHTML = '<img src="' + src + '" style="max-width:90vw;max-height:88vh;border-radius:10px;box-shadow:0 0 80px rgba(229,9,20,0.3);" /><div style="color:rgba(255,255,255,0.5);font-size:0.78rem;">' + caption + '</div>';
+      overlay.addEventListener('click', function() { overlay.remove(); });
+      document.body.appendChild(overlay);
+    };
+  })();
+  </script>
+</body>
+</html>
