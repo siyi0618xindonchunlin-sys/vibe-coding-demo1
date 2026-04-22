@@ -33,12 +33,38 @@
       overflow-x: hidden;
     }
 
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 16% 10%, rgba(229,9,20,0.2), transparent 32%),
+        radial-gradient(circle at 88% 0%, rgba(245,197,24,0.12), transparent 28%),
+        linear-gradient(120deg, #050505 0%, #0d1117 48%, #120805 100%);
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.22;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 54px 54px;
+      mask-image: linear-gradient(to bottom, transparent, #000 20%, #000 80%, transparent);
+    }
+
     /* ═══════════════ HERO ═══════════════ */
     .hero {
       position: relative;
       height: 65vh;
       min-height: 380px;
       overflow: hidden;
+      isolation: isolate;
     }
 
     .hero-backdrop {
@@ -55,8 +81,9 @@
       position: absolute;
       inset: 0;
       background:
-        linear-gradient(to bottom, rgba(8,8,8,0.2) 0%, transparent 30%, rgba(8,8,8,0.6) 65%, var(--bg) 100%),
-        linear-gradient(to right, rgba(8,8,8,0.7) 0%, transparent 55%);
+        radial-gradient(circle at 22% 36%, rgba(229,9,20,0.22), transparent 34%),
+        linear-gradient(to bottom, rgba(8,8,8,0.15) 0%, transparent 25%, rgba(8,8,8,0.68) 66%, var(--bg) 100%),
+        linear-gradient(to right, rgba(8,8,8,0.78) 0%, rgba(8,8,8,0.24) 54%, rgba(8,8,8,0.72) 100%);
     }
 
     /* 顶部导航 */
@@ -83,13 +110,15 @@
       font-weight: 600;
       letter-spacing: 0.03em;
       backdrop-filter: blur(10px);
-      transition: background 0.2s, border-color 0.2s, transform 0.2s;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.28);
+      transition: background 0.2s, border-color 0.2s, transform 0.2s, box-shadow 0.2s;
     }
 
     .back-btn:hover {
       background: rgba(255,255,255,0.15);
       border-color: rgba(255,255,255,0.25);
       transform: translateX(-3px);
+      box-shadow: 0 16px 44px rgba(229,9,20,0.2);
     }
 
     .back-btn svg { width: 14px; height: 14px; fill: currentColor; }
@@ -170,6 +199,12 @@
       margin-top: -80px;
       position: relative;
       z-index: 5;
+      animation: detailRise 0.68s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+
+    @keyframes detailRise {
+      from { opacity: 0; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     @media (max-width: 700px) {
@@ -191,6 +226,13 @@
       aspect-ratio: 2 / 3;
       box-shadow: 0 24px 80px rgba(0,0,0,0.8), 0 0 0 1px rgba(255,255,255,0.06);
       display: block;
+      transform: rotate(-1.2deg);
+      transition: transform 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .detail-poster-wrap:hover .detail-poster {
+      transform: rotate(0deg) translateY(-4px);
+      box-shadow: 0 30px 100px rgba(0,0,0,0.85), 0 0 0 1px rgba(229,9,20,0.25), 0 0 54px rgba(229,9,20,0.18);
     }
 
     .poster-fallback {
@@ -211,7 +253,16 @@
     .poster-fallback .fen { font-size: 0.72rem; color: rgba(255,255,255,0.5); }
 
     /* 右侧信息 */
-    .movie-meta-right { padding-top: 12px; }
+    .movie-meta-right {
+      padding: 22px;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 22px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025)),
+        rgba(10,10,10,0.56);
+      box-shadow: 0 24px 80px rgba(0,0,0,0.36);
+      backdrop-filter: blur(18px);
+    }
 
     .movie-original-title {
       font-size: 0.78rem;
@@ -249,12 +300,19 @@
     }
 
     .rating-card {
-      background: var(--bg3);
-      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025));
+      border: 1px solid rgba(255,255,255,0.08);
       border-radius: 12px;
       padding: 11px 16px;
       text-align: center;
       min-width: 88px;
+      transition: transform 0.22s ease, border-color 0.22s ease, background 0.22s ease;
+    }
+
+    .rating-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(245,197,24,0.3);
+      background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.035));
     }
 
     .rating-src {
@@ -287,10 +345,10 @@
     }
 
     .info-chip {
-      background: var(--bg3);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 12px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.09);
+      border-radius: 999px;
+      padding: 6px 13px;
       font-size: 0.76rem;
       color: var(--text-muted);
     }
@@ -369,15 +427,18 @@
 
     .gallery-item {
       flex-shrink: 0;
-      border-radius: 8px;
+      border-radius: 14px;
       overflow: hidden;
       cursor: pointer;
-      transition: transform 0.25s, box-shadow 0.25s;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.04);
+      transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
     }
 
     .gallery-item:hover {
       transform: scale(1.04);
       box-shadow: 0 8px 32px rgba(229,9,20,0.3);
+      border-color: rgba(229,9,20,0.3);
     }
 
     .gallery-item img {
@@ -403,24 +464,28 @@
     .loading-screen {
       position: fixed;
       inset: 0;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 50% 36%, rgba(229,9,20,0.18), transparent 30%),
+        var(--bg);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 16px;
       z-index: 1000;
-      transition: opacity 0.4s;
+      transition: opacity 0.4s, visibility 0.4s;
     }
 
-    .loading-screen.hidden { opacity: 0; pointer-events: none; }
+    .loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
     .loading-spinner {
-      width: 38px; height: 38px;
-      border: 3px solid rgba(229,9,20,0.15);
+      width: 46px; height: 46px;
+      border: 3px solid rgba(255,255,255,0.12);
       border-top-color: var(--red);
+      border-right-color: rgba(245,197,24,0.85);
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
+      box-shadow: 0 0 34px rgba(229,9,20,0.28);
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -610,7 +675,7 @@
         doubanScore: "9.4", tmdbScore: "7.9", imdbScore: "7.9",
         runtime: "194 分钟", genre: "剧情 / 爱情 / 灾难",
         tagline: "超越生死，超越命运的爱情史诗",
-        synopsis: "1912年，贵族少女罗丝与穷画家杰克在泰坦尼克号上相遇并坠入爱河。然而这艘"永不沉没"的豪华邮轮撞上冰山，灾难降临。在生死存亡之际，杰克将生存的机会留给罗丝，自己却沉入冰冷的大西洋。这段短暂而炽热的爱情，成为影史上最令人心碎的爱情传奇。",
+        synopsis: "1912年，贵族少女罗丝与穷画家杰克在泰坦尼克号上相遇并坠入爱河。然而这艘“永不沉没”的豪华邮轮撞上冰山，灾难降临。在生死存亡之际，杰克将生存的机会留给罗丝，自己却沉入冰冷的大西洋。这段短暂而炽热的爱情，成为影史上最令人心碎的爱情传奇。",
         directors: [{ name: "詹姆斯·卡梅隆", nameEn: "James Cameron", avatar: TS + "/5UdNj5yvdN5ji1gJFzLrBr0wCfT.jpg" }],
         cast: [
           { name: "莱昂纳多·迪卡普里奥", nameEn: "Leonardo DiCaprio", role: "杰克·道森", avatar: TS + "/9gkPBDMbnb3KhcMr4Y7XPsP3n5I.jpg" },
@@ -719,7 +784,7 @@
         title: "寄生虫", titleEn: "Parasite", year: 2019,
         doubanScore: "8.8", tmdbScore: "8.5", imdbScore: "8.5",
         runtime: "132 分钟", genre: "剧情 / 喜剧 / 惊悚",
-        tagline: "不是"有钱却很善良"，是"有钱所以善良"",
+        tagline: "不是“有钱却很善良”，是“有钱所以善良”",
         synopsis: "住在半地下室的基宇在同学引荐下，来到富豪朴社长的家中担任家庭教师，并逐步将家人一个个安插入富豪家庭工作。然而看似天衣无缝的计划，却因一个意外揭开了更惊人的秘密。当两个阶层、两个家庭的命运在暴雨之夜猛然碰撞，悲剧悄然降临，暴露出韩国社会阶层固化的残酷真相。",
         directors: [{ name: "奉俊昊", nameEn: "Bong Joon-ho", avatar: TS + "/hnNAyjJg0Yb3J6G4qpnGYxfX1P7.jpg" }],
         cast: [
@@ -742,7 +807,7 @@
         doubanScore: "8.9", tmdbScore: "8.1", imdbScore: "8.4",
         runtime: "180 分钟", genre: "剧情 / 传记 / 历史",
         tagline: "现在我成了死神，世界的毁灭者",
-        synopsis: "J·罗伯特·奥本海默是二战期间美国曼哈顿计划的领导者，他带领科学家团队在短短三年内研制出了世界上第一颗原子弹。然而当核爆成功的那一刻，奥本海默的内心充满了复杂的情感——他是改变了世界格局的功臣，也是可能引发人类毁灭的罪人。影片以三人审判为主线，深度剖析这位"原子弹之父"的传奇人生与道德挣扎。",
+        synopsis: "J·罗伯特·奥本海默是二战期间美国曼哈顿计划的领导者，他带领科学家团队在短短三年内研制出了世界上第一颗原子弹。然而当核爆成功的那一刻，奥本海默的内心充满了复杂的情感——他是改变了世界格局的功臣，也是可能引发人类毁灭的罪人。影片以三人审判为主线，深度剖析这位“原子弹之父”的传奇人生与道德挣扎。",
         directors: [{ name: "克里斯托弗·诺兰", nameEn: "Christopher Nolan", avatar: TS + "/ptmMVproy3g8DLvhVRTGSzXwLzBt.jpg" }],
         cast: [
           { name: "基里安·墨菲", nameEn: "Cillian Murphy", role: "奥本海默", avatar: TS + "/llkbyWKwpfowZ6C8peBjIV9jj99.jpg" },
@@ -766,14 +831,19 @@
     const idx = parseInt(params.get('id') ?? '0', 10);
     const movie = movies[idx] || movies[0];
 
-    // 容错：保底隐藏 loading（即使 JS 出错）
-    setTimeout(function hideLoading() {
-      const el = document.getElementById('loadingScreen');
-      if (el) {
-        el.classList.add('hidden');
-        setTimeout(function(){ el.style.display = 'none'; }, 400);
-      }
-    }, 1200);
+    const loadingScreen = document.getElementById('loadingScreen');
+    const loadingText = loadingScreen ? loadingScreen.querySelector('.loading-text') : null;
+
+    function hideLoading(delay) {
+      window.setTimeout(function() {
+        if (!loadingScreen) return;
+        loadingScreen.classList.add('hidden');
+        window.setTimeout(function(){ loadingScreen.style.display = 'none'; }, 420);
+      }, delay || 0);
+    }
+
+    // 图片可能受网络影响，详情文字渲染完成就隐藏；这里保留最长等待兜底。
+    let loadingFallbackTimer = window.setTimeout(hideLoading, 2600);
 
     try {
       // Hero backdrop
@@ -843,9 +913,14 @@
 
       // Title
       document.title = movie.title + ' · ' + movie.titleEn + ' — 电影详情';
+      window.clearTimeout(loadingFallbackTimer);
+      hideLoading(120);
 
     } catch (e) {
       console.error('Detail render error:', e);
+      if (loadingText) loadingText.textContent = '详情加载失败，请返回海报墙重试';
+      window.clearTimeout(loadingFallbackTimer);
+      hideLoading(900);
     }
 
     // 灯箱
